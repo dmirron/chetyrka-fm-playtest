@@ -1,0 +1,41 @@
+name: Publish browser playtest
+on:
+  push:
+    branches: [main]
+    paths:
+      - game-shell.zip
+      - game-drive.zip
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Prepare approved game files
+        run: |
+          mkdir -p public
+          unzip -q game-shell.zip -d public
+          unzip -q game-drive.zip -d public
+          test -s public/index.html
+          test -s public/chetyrka.html
+          test -s public/assets/runtime/manifest.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
